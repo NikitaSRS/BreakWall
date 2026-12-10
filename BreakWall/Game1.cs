@@ -1,6 +1,9 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using BreakWall.Source.Core;
+using BreakWall.Source.Buildings;
+using System.Collections.Generic;
 
 namespace BreakWall
 {
@@ -8,6 +11,15 @@ namespace BreakWall
     {
         private GraphicsDeviceManager _graphics;
         private SpriteBatch _spriteBatch;
+
+        // Наши игровые объекты
+        private Grid _grid;
+        private Castle _castle;
+        private List<Wall> _walls = new List<Wall>();
+
+        // Текстуры (пока просто цветные квадраты, потом заменишь на картинки)
+        private Texture2D _castleTex;
+        private Texture2D _wallTex;
 
         public Game1()
         {
@@ -18,8 +30,7 @@ namespace BreakWall
 
         protected override void Initialize()
         {
-            // TODO: Add your initialization logic here
-
+            _grid = new Grid();
             base.Initialize();
         }
 
@@ -27,24 +38,63 @@ namespace BreakWall
         {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
 
-            // TODO: use this.Content to load your game content here
+            // Создаем простые текстуры-заглушки (1x1 пиксель, растянутый до 64x64)
+            _castleTex = new Texture2D(GraphicsDevice, 1, 1);
+            _castleTex.SetData(new[] { Color.Blue }); // Замок синий
+
+            _wallTex = new Texture2D(GraphicsDevice, 1, 1);
+            _wallTex.SetData(new[] { Color.Gray });   // Стена серая
+
+            // Ставим замок в центр экрана
+            _castle = new Castle(new Vector2(400, 300), _castleTex);
         }
 
         protected override void Update(GameTime gameTime)
         {
-            if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || Keyboard.GetState().IsKeyDown(Keys.Escape))
-                Exit();
+            if (Keyboard.GetState().IsKeyDown(Keys.Escape)) Exit();
 
-            // TODO: Add your update logic here
+            // Простая логика постройки стены:
+            // Если нажали ЛКМ, и клетка свободна — ставим стену
+            MouseState mouse = Mouse.GetState();
+            if (mouse.LeftButton == ButtonState.Pressed)
+            {
+                Point tile = _grid.GetTileFromPosition(new Vector2(mouse.X, mouse.Y));
+
+                // Проверка, что не вышли за границы сетки
+                if (tile.X >= 0 && tile.X < _grid.Width && tile.Y >= 0 && tile.Y < _grid.Height)
+                {
+                    if (!_grid.IsOccupied[tile.X, tile.Y]) // Если пусто
+                    {
+                        _grid.IsOccupied[tile.X, tile.Y] = true; // Занять место
+
+                        // Создать стену в этой клетке
+                        Vector2 pos = new Vector2(tile.X * _grid.TileSize, tile.Y * _grid.TileSize);
+                        _walls.Add(new Wall(pos, _wallTex));
+                    }
+                }
+            }
 
             base.Update(gameTime);
         }
 
         protected override void Draw(GameTime gameTime)
         {
-            GraphicsDevice.Clear(Color.CornflowerBlue);
+            GraphicsDevice.Clear(Color.CornflowerBlue); // Фон
 
-            // TODO: Add your drawing code here
+            _spriteBatch.Begin();
+
+            _castle.Draw(_spriteBatch); // Рисуем замок
+
+            foreach (var wall in _walls)
+            {
+                // Рисуем стены. spriteBatch.Draw с текстурой 1x1 растягивает её до нужного размера.
+                // Но так как мы передали текстуру в Wall, там просто Color.White, она будет 1x1.
+                // Временно нарисуем прямоугольники вручную, чтобы было видно.
+                // В будущем ты заменишь _wallTex на нормальную картинку 64x64.
+                _spriteBatch.Draw(_wallTex, new Rectangle((int)wall.Position.X, (int)wall.Position.Y, _grid.TileSize, _grid.TileSize), Color.Gray);
+            }
+
+            _spriteBatch.End();
 
             base.Draw(gameTime);
         }
