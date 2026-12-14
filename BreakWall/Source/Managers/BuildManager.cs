@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace BreakWall.Source.Managers
 {
-    public enum BuildMode { None, Wall, Archer, Tower, Catapult }
+    public enum BuildMode { None, Wall, Archer, Tower, Catapult, Barracks, Arsenal, Engineering, Demolish, Repair }
 
     public class BuildManager
     {
@@ -20,6 +20,8 @@ namespace BreakWall.Source.Managers
                 BuildMode.Archer => waves.CanPlaceArcher,
                 BuildMode.Tower => waves.CanBuildTower,
                 BuildMode.Catapult => waves.CanPlaceCatapult,
+                BuildMode.Demolish => true, // всегда доступно
+                BuildMode.Repair => true,   // всегда доступно
                 _ => false
             };
             if (unlocked) CurrentMode = mode;

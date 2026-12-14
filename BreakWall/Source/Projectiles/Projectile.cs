@@ -18,7 +18,7 @@ namespace BreakWall.Source.Projectiles
 
         private Vector2 _targetPosition;
         private Enemy _targetEnemy;
-        private float _speed = 300f;
+        public float _speed = 300f;
         private Texture2D _texture;
 
         // Конструктор для обычной стрелы (летит в врага)

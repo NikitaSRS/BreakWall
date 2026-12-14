@@ -5,7 +5,7 @@ using BreakWall.Source.Units;
 
 namespace BreakWall.Source.Buildings
 {
-    public class Tower : GameObject
+    public class Tower : GameObject, IDamageable
     {
         private Texture2D _texture;
 

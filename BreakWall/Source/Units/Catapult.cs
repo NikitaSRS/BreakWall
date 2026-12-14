@@ -9,8 +9,8 @@ namespace BreakWall.Source.Units
 {
     public class Catapult : GameObject
     {
-        public float Range = 200f;
-        public float FireRate = 0.4f; // медленно — раз в 2.5 секунды
+        public float Range = 350f;
+        public float FireRate = 0.4f;
         private float _timer = 0f;
         private Texture2D _texture;
 
@@ -24,7 +24,6 @@ namespace BreakWall.Source.Units
         {
             _timer += (float)gameTime.ElapsedGameTime.TotalSeconds;
 
-            // Ищем ближайшего врага в радиусе
             Enemy target = null;
             float closestDist = float.MaxValue;
 
@@ -42,15 +41,13 @@ namespace BreakWall.Source.Units
             if (target != null && _timer >= 1f / FireRate)
             {
                 _timer = 0f;
-                // Катапульта стреляет в точку (позицию врага), а не в самого врага
-                var stone = new Projectile(Position, target.Position, projectileTexture)
-                {
-                    IsAoE = true,
-                    AoERadius = 80f,
-                    Damage = 20,
-                    //Speed = 200f,
-                    IgnoreTarget = true // не привязываемся к врагу, летим в точку
-                };
+                // Создаём камень, который летит в точку
+                var stone = new Projectile(Position, target.Position, projectileTexture);
+                stone.IsAoE = true;
+                stone.AoERadius = 80f;
+                stone.Damage = 20;
+                stone._speed = 200f;
+                stone.IgnoreTarget = true;
                 projectiles.Add(stone);
             }
         }

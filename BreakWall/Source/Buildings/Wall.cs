@@ -5,7 +5,7 @@ using BreakWall.Source.Units;
 
 namespace BreakWall.Source.Buildings
 {
-    public class Wall : GameObject
+    public class Wall : GameObject, IDamageable
     {
         private Texture2D _texture;
         public Archer ArcherOnWall = null;

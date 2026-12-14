@@ -1,7 +1,8 @@
-﻿using System.Collections.Generic;
+﻿using BreakWall.Source.Core;
 using BreakWall.Source.Enemies;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
+using System;
+using System.Collections.Generic;
 
 namespace BreakWall.Source.Managers
 {
@@ -15,29 +16,87 @@ namespace BreakWall.Source.Managers
         public int EnemiesToSpawn = 0;
         public int EnemiesSpawned = 0;
 
-        // === ПРОГРЕССИЯ ===
-        // Стена и лучник доступны С САМОГО НАЧАЛА — иначе софтлок
+        // Очередь типов врагов для текущей волны
+        private Queue<EnemyType> _spawnQueue = new Queue<EnemyType>();
+
         public bool CanBuildWall => true;
         public bool CanPlaceArcher => true;
         public bool CanBuildTower => CurrentWave >= 3;
         public bool CanPlaceCatapult => CurrentWave >= 5;
+
+        public float TimeBetweenWaves = 15f;
+        public float WaveTimer = 0f;
+        public bool WaitingForNextWave = true;
+
+        public Point NextSpawnPoint; // клетка, откуда пойдёт следующая волна
+
+        public void Update(GameTime gameTime)
+        {
+            if (!WaveInProgress)
+            {
+                WaveTimer += (float)gameTime.ElapsedGameTime.TotalSeconds;
+                if (WaveTimer >= TimeBetweenWaves)
+                {
+                    StartNextWave();
+                }
+            }
+        }
 
         public void StartNextWave()
         {
             CurrentWave++;
             WaveInProgress = true;
             EnemiesSpawned = 0;
-            EnemiesToSpawn = 3 + CurrentWave * 2;
             SpawnTimer = 0f;
+            _spawnQueue.Clear();
+
+            // Формируем очередь врагов
+            BuildWaveQueue();
+
+            EnemiesToSpawn = _spawnQueue.Count;
+
+
         }
 
-        public bool ShouldSpawnEnemy(GameTime gameTime)
+        private void BuildWaveQueue()
         {
-            if (!WaveInProgress || EnemiesSpawned >= EnemiesToSpawn) return false;
+            int w = CurrentWave;
+
+            // Базовые — всегда
+            int basicCount = 3 + w;
+            for (int i = 0; i < basicCount; i++) _spawnQueue.Enqueue(EnemyType.Basic);
+
+            // Быстрые — с волны 3
+            if (w >= 3)
+                for (int i = 0; i < w - 2; i++) _spawnQueue.Enqueue(EnemyType.Fast);
+
+            // Летающие — с волны 4
+            if (w >= 4)
+                for (int i = 0; i < w - 3; i++) _spawnQueue.Enqueue(EnemyType.Flyer);
+
+            // Танк — с волны 5, один каждые 3 волны
+            if (w >= 5 && w % 3 == 2)
+                _spawnQueue.Enqueue(EnemyType.Tank);
+
+            // Разрушитель — с волны 7, один каждые 4 волны
+            if (w >= 7 && w % 4 == 3)
+                _spawnQueue.Enqueue(EnemyType.Destroyer);
+
+            // Босс — каждые 10 волн
+            if (w % 10 == 0)
+                _spawnQueue.Enqueue(EnemyType.Boss);
+        }
+
+        public bool ShouldSpawnEnemy(GameTime gameTime, out EnemyType nextType)
+        {
+            nextType = EnemyType.Basic;
+            if (!WaveInProgress || _spawnQueue.Count == 0) return false;
+
             SpawnTimer += (float)gameTime.ElapsedGameTime.TotalSeconds;
             if (SpawnTimer >= SpawnInterval)
             {
                 SpawnTimer = 0f;
+                nextType = _spawnQueue.Dequeue();
                 EnemiesSpawned++;
                 return true;
             }
@@ -51,7 +110,7 @@ namespace BreakWall.Source.Managers
             if (!WaveInProgress) return;
             EnemiesAlive = 0;
             foreach (var e in enemies) if (!e.IsDead) EnemiesAlive++;
-            if (EnemiesSpawned >= EnemiesToSpawn && EnemiesAlive == 0)
+            if (_spawnQueue.Count == 0 && EnemiesAlive == 0)
                 WaveInProgress = false;
         }
     }
